@@ -10,6 +10,8 @@ Gestion de stock de peintures de figurines (voir `INTENT.md`, source de vérité
 
 Critères d'acceptation : inscription + connexion, ajout d'une peinture au stock, persistance après redémarrage.
 
+Découpage en lots livrables, avec leurs critères d'acceptation : `lots.md`. On livre les lots dans l'ordre.
+
 ## Commandes
 
 - `pnpm dev` — serveur de dev (Turbopack)
