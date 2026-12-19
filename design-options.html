@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline — trois design systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Page ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: #e9e9ec;
+    color: #1d1d22;
+  }
+  .page-head {
+    padding: 32px 32px 8px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  .page-head h1 { margin: 0 0 6px; font-size: 22px; }
+  .page-head p { margin: 0; color: #5a5a66; font-size: 14px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(380px, 1fr));
+    gap: 24px;
+    padding: 24px 32px 48px;
+    max-width: 1500px;
+    margin: 0 auto;
+    overflow-x: auto;
+  }
+
+  /* ---------- Système : jetons au format shadcn ---------- */
+  .ds {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    border-radius: 14px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  }
+  .ds-head .tag {
+    display: inline-block;
+    font: 600 11px/1 var(--font-mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    margin-bottom: 8px;
+  }
+  .ds-head h2 {
+    font-family: var(--font-heading);
+    font-weight: var(--heading-weight);
+    font-size: 30px;
+    line-height: 1.1;
+    margin: 0 0 8px;
+  }
+  .ds-head p { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.5; }
+
+  .section-title {
+    font: 600 11px/1 var(--font-mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    margin: 0 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Couleurs */
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .sw { display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+  .sw .chip {
+    height: 44px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .sw b { font-weight: 600; }
+  .sw code { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted-foreground); word-break: break-all; }
+
+  /* Typographie */
+  .type > * { margin: 0 0 10px; }
+  .type .t-h1 { font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 32px; line-height: 1.1; letter-spacing: var(--heading-tracking); }
+  .type .t-h2 { font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 21px; line-height: 1.2; letter-spacing: var(--heading-tracking); }
+  .type .t-body { font-size: 15px; line-height: 1.55; }
+  .type .t-small { font-size: 13px; color: var(--muted-foreground); }
+  .type .t-mono { font-family: var(--font-mono); font-size: 13px; }
+  .type .meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted-foreground); }
+
+  /* Boutons */
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn {
+    font: 500 14px/1 var(--font-sans);
+    height: 38px;
+    padding: 0 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background .15s, box-shadow .15s, opacity .15s;
+  }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+  .btn-primary { background: var(--primary); color: var(--primary-foreground); }
+  .btn-primary:hover { opacity: .9; }
+  .btn-secondary { background: var(--secondary); color: var(--secondary-foreground); }
+  .btn-outline { background: transparent; color: var(--foreground); border-color: var(--border); }
+  .btn-outline:hover, .btn-ghost:hover { background: var(--accent); color: var(--accent-foreground); }
+  .btn-ghost { background: transparent; color: var(--foreground); }
+  .btn-destructive { background: var(--destructive); color: var(--destructive-foreground); }
+  .btn-sm { height: 30px; padding: 0 11px; font-size: 13px; }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+  /* Champs */
+  .fields { display: flex; flex-direction: column; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 13px; font-weight: 500; }
+  .input {
+    font: 400 14px/1 var(--font-sans);
+    height: 38px;
+    padding: 0 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--input);
+    background: var(--input-bg);
+    color: var(--foreground);
+    width: 100%;
+  }
+  .input::placeholder { color: var(--muted-foreground); }
+  .input:focus, .input.is-focus { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 30%, transparent); }
+  .input.is-error { border-color: var(--destructive); box-shadow: 0 0 0 3px color-mix(in oklch, var(--destructive) 20%, transparent); }
+  .hint { font-size: 12px; color: var(--muted-foreground); }
+  .hint.err { color: var(--destructive); }
+  .field-row { display: grid; grid-template-columns: 1fr 110px; gap: 10px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .check input { accent-color: var(--primary); width: 16px; height: 16px; }
+
+  /* Carte de contact */
+  .card {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 20px;
+    box-shadow: var(--card-shadow);
+  }
+  .card-top { display: flex; gap: 14px; align-items: center; }
+  .avatar {
+    width: 52px; height: 52px; flex: none;
+    border-radius: var(--avatar-radius);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    display: grid; place-items: center;
+    font: 700 18px/1 var(--font-heading);
+  }
+  .card-name { font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 18px; margin: 0; letter-spacing: var(--heading-tracking); }
+  .card-role { font-size: 13px; color: var(--muted-foreground); margin: 2px 0 0; }
+  .badge {
+    margin-left: auto;
+    font: 500 11px/1 var(--font-sans);
+    padding: 5px 9px;
+    border-radius: var(--badge-radius);
+    background: var(--accent);
+    color: var(--accent-foreground);
+    white-space: nowrap;
+  }
+  .card dl { margin: 16px 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 13.5px; }
+  .card dt { color: var(--muted-foreground); }
+  .card dd { margin: 0; }
+  .card dd.mono { font-family: var(--font-mono); font-size: 12.5px; }
+  .card-actions { display: flex; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+  /* ---------- A : Atelier ---------- */
+  .ds-a {
+    --font-sans: "Inter", system-ui, sans-serif;
+    --font-heading: "Fraunces", Georgia, serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --heading-weight: 600;
+    --heading-tracking: -0.01em;
+
+    --background: oklch(0.975 0.012 85);
+    --foreground: oklch(0.25 0.025 50);
+    --card: oklch(0.995 0.005 85);
+    --card-foreground: oklch(0.25 0.025 50);
+    --primary: oklch(0.52 0.14 38);
+    --primary-foreground: oklch(0.985 0.01 85);
+    --secondary: oklch(0.92 0.03 75);
+    --secondary-foreground: oklch(0.3 0.04 50);
+    --muted: oklch(0.94 0.015 80);
+    --muted-foreground: oklch(0.5 0.03 55);
+    --accent: oklch(0.9 0.05 145);
+    --accent-foreground: oklch(0.32 0.07 150);
+    --destructive: oklch(0.52 0.19 25);
+    --destructive-foreground: oklch(0.985 0 0);
+    --border: oklch(0.88 0.02 75);
+    --input: oklch(0.85 0.025 70);
+    --input-bg: oklch(0.995 0.005 85);
+    --ring: oklch(0.62 0.13 40);
+
+    --radius: 0.625rem;
+    --radius-sm: 0.375rem;
+    --radius-md: 0.5rem;
+    --radius-xl: 0.875rem;
+    --avatar-radius: 50%;
+    --badge-radius: 999px;
+    --card-shadow: 0 1px 2px oklch(0.4 0.05 50 / 0.08), 0 4px 14px oklch(0.4 0.05 50 / 0.06);
+  }
+
+  /* ---------- B : Établi ---------- */
+  .ds-b {
+    --font-sans: "Space Grotesk", system-ui, sans-serif;
+    --font-heading: "Space Grotesk", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --heading-weight: 700;
+    --heading-tracking: -0.025em;
+
+    --background: oklch(0.19 0.012 260);
+    --foreground: oklch(0.95 0.005 260);
+    --card: oklch(0.23 0.014 260);
+    --card-foreground: oklch(0.95 0.005 260);
+    --primary: oklch(0.87 0.19 125);
+    --primary-foreground: oklch(0.2 0.03 125);
+    --secondary: oklch(0.3 0.015 260);
+    --secondary-foreground: oklch(0.95 0.005 260);
+    --muted: oklch(0.27 0.014 260);
+    --muted-foreground: oklch(0.7 0.015 260);
+    --accent: oklch(0.32 0.04 280);
+    --accent-foreground: oklch(0.9 0.06 285);
+    --destructive: oklch(0.68 0.2 22);
+    --destructive-foreground: oklch(0.18 0.02 22);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 16%);
+    --input-bg: oklch(0.16 0.012 260);
+    --ring: oklch(0.87 0.19 125);
+
+    --radius: 0.25rem;
+    --radius-sm: 0.125rem;
+    --radius-md: 0.25rem;
+    --radius-xl: 0.375rem;
+    --avatar-radius: 0.25rem;
+    --badge-radius: 0.125rem;
+    --card-shadow: none;
+  }
+  .ds-b .btn { text-transform: uppercase; letter-spacing: .04em; font-size: 12.5px; font-weight: 600; }
+  .ds-b .btn-sm { font-size: 11.5px; }
+
+  /* ---------- C : Pigment ---------- */
+  .ds-c {
+    --font-sans: "DM Sans", system-ui, sans-serif;
+    --font-heading: "Bricolage Grotesque", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --heading-weight: 800;
+    --heading-tracking: -0.02em;
+
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.21 0.03 275);
+    --card: oklch(0.985 0.008 280);
+    --card-foreground: oklch(0.21 0.03 275);
+    --primary: oklch(0.5 0.23 278);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.95 0.03 280);
+    --secondary-foreground: oklch(0.38 0.15 278);
+    --muted: oklch(0.965 0.01 280);
+    --muted-foreground: oklch(0.52 0.03 275);
+    --accent: oklch(0.93 0.07 85);
+    --accent-foreground: oklch(0.4 0.1 70);
+    --destructive: oklch(0.58 0.22 15);
+    --destructive-foreground: oklch(0.99 0 0);
+    --border: oklch(0.91 0.015 280);
+    --input: oklch(0.88 0.02 280);
+    --input-bg: oklch(1 0 0);
+    --ring: oklch(0.6 0.2 278);
+
+    --radius: 1rem;
+    --radius-sm: 0.5rem;
+    --radius-md: 0.75rem;
+    --radius-xl: 1.375rem;
+    --avatar-radius: 1rem;
+    --badge-radius: 999px;
+    --card-shadow: 0 8px 24px oklch(0.5 0.2 278 / 0.08);
+  }
+  .ds-c .btn { border-radius: 999px; }
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <h1>Pipeline — trois design systems</h1>
+  <p>Les jetons reprennent les noms des variables shadcn (<code>--primary</code>, <code>--muted</code>…) : celui que tu choisis sera reporté tel quel dans <code>src/app/globals.css</code>, avec une variante sombre.</p>
+</header>
+
+<main class="grid">
+
+<!-- ======================= A ======================= -->
+<section class="ds ds-a">
+  <div class="ds-head">
+    <span class="tag">Option A</span>
+    <h2>Atelier</h2>
+    <p>Chaud et artisanal : fond papier, terre cuite, titres à empattements. Évoque la table de peinture et les pots.</p>
+  </div>
+
+  <div>
+    <h3 class="section-title">Couleurs</h3>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:var(--background)"></div><b>background</b><code>0.975 0.012 85</code></div>
+      <div class="sw"><div class="chip" style="background:var(--foreground)"></div><b>foreground</b><code>0.25 0.025 50</code></div>
+      <div class="sw"><div class="chip" style="background:var(--primary)"></div><b>primary</b><code>0.52 0.14 38</code></div>
+      <div class="sw"><div class="chip" style="background:var(--secondary)"></div><b>secondary</b><code>0.92 0.03 75</code></div>
+      <div class="sw"><div class="chip" style="background:var(--muted)"></div><b>muted</b><code>0.94 0.015 80</code></div>
+      <div class="sw"><div class="chip" style="background:var(--accent)"></div><b>accent</b><code>0.9 0.05 145</code></div>
+      <div class="sw"><div class="chip" style="background:var(--destructive)"></div><b>destructive</b><code>0.52 0.19 25</code></div>
+      <div class="sw"><div class="chip" style="background:var(--border)"></div><b>border</b><code>0.88 0.02 75</code></div>
+    </div>
+  </div>
+
+  <div class="type">
+    <h3 class="section-title">Typographie</h3>
+    <p class="meta">Titres : Fraunces 600 · Texte : Inter · Données : JetBrains Mono</p>
+    <p class="t-h1">Mon stock</p>
+    <p class="t-h2">Liste de courses</p>
+    <p class="t-body">Vingt-quatre peintures en stock, trois épuisées. Ajoute une couleur ou ajuste une quantité.</p>
+    <p class="t-small">Dernière mise à jour il y a 2 minutes</p>
+    <p class="t-mono">Qté 03 · Rouge sang</p>
+  </div>
+
+  <div>
+    <h3 class="section-title">Boutons</h3>
+    <div class="row">
+      <button class="btn btn-primary">Ajouter</button>
+      <button class="btn btn-secondary">Secondaire</button>
+      <button class="btn btn-outline">Contour</button>
+      <button class="btn btn-ghost">Discret</button>
+      <button class="btn btn-destructive">Retirer</button>
+      <button class="btn btn-primary" disabled>Inactif</button>
+      <button class="btn btn-outline btn-sm">Petit</button>
+    </div>
+  </div>
+
+  <div>
+    <h3 class="section-title">Champs</h3>
+    <div class="fields">
+      <div class="field-row">
+        <div class="field"><label for="a-col">Couleur</label><input id="a-col" class="input" placeholder="ex. Vert mousse"></div>
+        <div class="field"><label for="a-qty">Quantité</label><input id="a-qty" class="input is-focus" value="2"></div>
+      </div>
+      <div class="field">
+        <label for="a-mail">E-mail</label>
+        <input id="a-mail" class="input is-error" value="camille@">
+        <span class="hint err">Adresse e-mail incomplète.</span>
+      </div>
+      <label class="check"><input type="checkbox" checked> Ajouter à la liste de courses</label>
+    </div>
+  </div>
+
+  <div>
+    <h3 class="section-title">Carte de contact</h3>
+    <article class="card">
+      <div class="card-top">
+        <div class="avatar">CM</div>
+        <div>
+          <p class="card-name">Camille Martin</p>
+          <p class="card-role">Boutique de loisirs créatifs</p>
+        </div>
+        <span class="badge">Fournisseur</span>
+      </div>
+      <dl>
+        <dt>E-mail</dt><dd>camille@exemple.fr</dd>
+        <dt>Téléphone</dt><dd class="mono">01 23 45 67 89</dd>
+        <dt>Ville</dt><dd>Lyon</dd>
+      </dl>
+      <div class="card-actions">
+        <button class="btn btn-primary btn-sm">Contacter</button>
+        <button class="btn btn-outline btn-sm">Modifier</button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ======================= B ======================= -->
+<section class="ds ds-b">
+  <div class="ds-head">
+    <span class="tag">Option B</span>
+    <h2>Établi</h2>
+    <p>Sombre et technique : anthracite, vert acide, angles nets. Pensé pour peindre sous la lampe, chiffres en monospace.</p>
+  </div>
+
+  <div>
+    <h3 class="section-title">Couleurs</h3>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:var(--background)"></div><b>background</b><code>0.19 0.012 260</code></div>
+      <div class="sw"><div class="chip" style="background:var(--foreground)"></div><b>foreground</b><code>0.95 0.005 260</code></div>
+      <div class="sw"><div class="chip" style="background:var(--primary)"></div><b>primary</b><code>0.87 0.19 125</code></div>
+      <div class="sw"><div class="chip" style="background:var(--secondary)"></div><b>secondary</b><code>0.3 0.015 260</code></div>
+      <div class="sw"><div class="chip" style="background:var(--muted)"></div><b>muted</b><code>0.27 0.014 260</code></div>
+      <div class="sw"><div class="chip" style="background:var(--accent)"></div><b>accent</b><code>0.32 0.04 280</code></div>
+      <div class="sw"><div class="chip" style="background:var(--destructive)"></div><b>destructive</b><code>0.68 0.2 22</code></div>
+      <div class="sw"><div class="chip" style="background:var(--border)"></div><b>border</b><code>1 0 0 / 10%</code></div>
+    </div>
+  </div>
+
+  <div class="type">
+    <h3 class="section-title">Typographie</h3>
+    <p class="meta">Titres + texte : Space Grotesk · Données : JetBrains Mono</p>
+    <p class="t-h1">Mon stock</p>
+    <p class="t-h2">Liste de courses</p>
+    <p class="t-body">Vingt-quatre peintures en stock, trois épuisées. Ajoute une couleur ou ajuste une quantité.</p>
+    <p class="t-small">Dernière mise à jour il y a 2 minutes</p>
+    <p class="t-mono">Qté 03 · Rouge sang</p>
+  </div>
+
+  <div>
+    <h3 class="section-title">Boutons</h3>
+    <div class="row">
+      <button class="btn btn-primary">Ajouter</button>
+      <button class="btn btn-secondary">Secondaire</button>
+      <button class="btn btn-outline">Contour</button>
+      <button class="btn btn-ghost">Discret</button>
+      <button class="btn btn-destructive">Retirer</button>
+      <button class="btn btn-primary" disabled>Inactif</button>
+      <button class="btn btn-outline btn-sm">Petit</button>
+    </div>
+  </div>
+
+  <div>
+    <h3 class="section-title">Champs</h3>
+    <div class="fields">
+      <div class="field-row">
+        <div class="field"><label for="b-col">Couleur</label><input id="b-col" class="input" placeholder="ex. Vert mousse"></div>
+        <div class="field"><label for="b-qty">Quantité</label><input id="b-qty" class="input is-focus" value="2"></div>
+      </div>
+      <div class="field">
+        <label for="b-mail">E-mail</label>
+        <input id="b-mail" class="input is-error" value="camille@">
+        <span class="hint err">Adresse e-mail incomplète.</span>
+      </div>
+      <label class="check"><input type="checkbox" checked> Ajouter à la liste de courses</label>
+    </div>
+  </div>
+
+  <div>
+    <h3 class="section-title">Carte de contact</h3>
+    <article class="card">
+      <div class="card-top">
+        <div class="avatar">CM</div>
+        <div>
+          <p class="card-name">Camille Martin</p>
+          <p class="card-role">Boutique de loisirs créatifs</p>
+        </div>
+        <span class="badge">Fournisseur</span>
+      </div>
+      <dl>
+        <dt>E-mail</dt><dd>camille@exemple.fr</dd>
+        <dt>Téléphone</dt><dd class="mono">01 23 45 67 89</dd>
+        <dt>Ville</dt><dd>Lyon</dd>
+      </dl>
+      <div class="card-actions">
+        <button class="btn btn-primary btn-sm">Contacter</button>
+        <button class="btn btn-outline btn-sm">Modifier</button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ======================= C ======================= -->
+<section class="ds ds-c">
+  <div class="ds-head">
+    <span class="tag">Option C</span>
+    <h2>Pigment</h2>
+    <p>Lumineux et ludique : blanc net, violet saturé, formes arrondies. Le plus proche d'une app grand public.</p>
+  </div>
+
+  <div>
+    <h3 class="section-title">Couleurs</h3>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:var(--background)"></div><b>background</b><code>1 0 0</code></div>
+      <div class="sw"><div class="chip" style="background:var(--foreground)"></div><b>foreground</b><code>0.21 0.03 275</code></div>
+      <div class="sw"><div class="chip" style="background:var(--primary)"></div><b>primary</b><code>0.5 0.23 278</code></div>
+      <div class="sw"><div class="chip" style="background:var(--secondary)"></div><b>secondary</b><code>0.95 0.03 280</code></div>
+      <div class="sw"><div class="chip" style="background:var(--muted)"></div><b>muted</b><code>0.965 0.01 280</code></div>
+      <div class="sw"><div class="chip" style="background:var(--accent)"></div><b>accent</b><code>0.93 0.07 85</code></div>
+      <div class="sw"><div class="chip" style="background:var(--destructive)"></div><b>destructive</b><code>0.58 0.22 15</code></div>
+      <div class="sw"><div class="chip" style="background:var(--border)"></div><b>border</b><code>0.91 0.015 280</code></div>
+    </div>
+  </div>
+
+  <div class="type">
+    <h3 class="section-title">Typographie</h3>
+    <p class="meta">Titres : Bricolage Grotesque 800 · Texte : DM Sans · Données : JetBrains Mono</p>
+    <p class="t-h1">Mon stock</p>
+    <p class="t-h2">Liste de courses</p>
+    <p class="t-body">Vingt-quatre peintures en stock, trois épuisées. Ajoute une couleur ou ajuste une quantité.</p>
+    <p class="t-small">Dernière mise à jour il y a 2 minutes</p>
+    <p class="t-mono">Qté 03 · Rouge sang</p>
+  </div>
+
+  <div>
+    <h3 class="section-title">Boutons</h3>
+    <div class="row">
+      <button class="btn btn-primary">Ajouter</button>
+      <button class="btn btn-secondary">Secondaire</button>
+      <button class="btn btn-outline">Contour</button>
+      <button class="btn btn-ghost">Discret</button>
+      <button class="btn btn-destructive">Retirer</button>
+      <button class="btn btn-primary" disabled>Inactif</button>
+      <button class="btn btn-outline btn-sm">Petit</button>
+    </div>
+  </div>
+
+  <div>
+    <h3 class="section-title">Champs</h3>
+    <div class="fields">
+      <div class="field-row">
+        <div class="field"><label for="c-col">Couleur</label><input id="c-col" class="input" placeholder="ex. Vert mousse"></div>
+        <div class="field"><label for="c-qty">Quantité</label><input id="c-qty" class="input is-focus" value="2"></div>
+      </div>
+      <div class="field">
+        <label for="c-mail">E-mail</label>
+        <input id="c-mail" class="input is-error" value="camille@">
+        <span class="hint err">Adresse e-mail incomplète.</span>
+      </div>
+      <label class="check"><input type="checkbox" checked> Ajouter à la liste de courses</label>
+    </div>
+  </div>
+
+  <div>
+    <h3 class="section-title">Carte de contact</h3>
+    <article class="card">
+      <div class="card-top">
+        <div class="avatar">CM</div>
+        <div>
+          <p class="card-name">Camille Martin</p>
+          <p class="card-role">Boutique de loisirs créatifs</p>
+        </div>
+        <span class="badge">Fournisseur</span>
+      </div>
+      <dl>
+        <dt>E-mail</dt><dd>camille@exemple.fr</dd>
+        <dt>Téléphone</dt><dd class="mono">01 23 45 67 89</dd>
+        <dt>Ville</dt><dd>Lyon</dd>
+      </dl>
+      <div class="card-actions">
+        <button class="btn btn-primary btn-sm">Contacter</button>
+        <button class="btn btn-outline btn-sm">Modifier</button>
+      </div>
+    </article>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
