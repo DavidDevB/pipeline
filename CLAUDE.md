@@ -15,9 +15,14 @@ Critères d'acceptation : inscription + connexion, ajout d'une peinture au stock
 - `pnpm dev` — serveur de dev (Turbopack)
 - `pnpm build` / `pnpm start`
 - `pnpm lint` — ESLint 10 (flat config, `eslint-config-next` core-web-vitals + typescript)
+- `pnpm test` — Vitest en une passe ; `pnpm test:watch` en mode watch
 - `pnpm dlx shadcn@latest add <composant>` — ajoute un composant shadcn dans `src/components/ui`
 
-Aucun framework de test n'est encore installé, alors que l'INTENT exige des tests unitaires.
+Node ≥ 24.15 requis par Vitest 5 (`.nvmrc` : 26.15.1, faire `nvm use`).
+
+## Tests
+
+Vitest (`vitest.config.mts`), environnement `node` par défaut. Tests co-localisés `*.test.ts(x)`. Les tests de composants commencent par `// @vitest-environment jsdom` et utilisent Testing Library. Dans les tests de service, mocker la couche données avec `vi.mock`.
 
 ## Architecture
 
@@ -27,7 +32,7 @@ Trois couches, dans `src/` (alias `@/*` → `src/*`) :
 - **Service** : `src/services` — logique métier ; appelé par la présentation, appelle la couche données.
 - **Données** : `src/data` — **seule** couche autorisée à accéder à la base. Base légère type SQLite, facile à migrer (à choisir : attention, le système de fichiers de Vercel n'est pas persistant).
 
-Les dossiers `services/` et `data/` sont encore vides (`.gitkeep`).
+Chaque couche contient un exemple vide (`example.*`) avec son test, à remplacer par les vraies fonctionnalités.
 
 ## Particularités de la stack
 
