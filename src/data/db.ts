@@ -1,26 +1,31 @@
 // Connexion à la base libSQL (fichier SQLite en local, Turso en production).
 import { createClient, type Client } from "@libsql/client";
-import { migrations } from "./migrations";
+import { migrations, type Migration } from "./migrations";
 
 export type Db = Client;
 
-export async function openDb(url: string, authToken?: string): Promise<Db> {
+export async function openDb(
+  url: string,
+  authToken?: string,
+  list: Migration[] = migrations,
+): Promise<Db> {
   const db = createClient({ url, authToken });
-  await migrate(db);
+  await migrate(db, list);
   return db;
 }
 
-async function migrate(db: Db): Promise<void> {
+async function migrate(db: Db, list: Migration[]): Promise<void> {
   await db.execute(
     "CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY)",
   );
   const applied = await db.execute("SELECT id FROM schema_migrations");
   const done = new Set(applied.rows.map((row) => String(row.id)));
-  for (const migration of migrations) {
+  for (const migration of list) {
     if (done.has(migration.id)) continue;
+    const statements = Array.isArray(migration.sql) ? migration.sql : [migration.sql];
     await db.batch(
       [
-        migration.sql,
+        ...statements,
         { sql: "INSERT INTO schema_migrations (id) VALUES (?)", args: [migration.id] },
       ],
       "write",
