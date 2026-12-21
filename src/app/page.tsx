@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
@@ -11,7 +12,9 @@ export default function Home() {
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button size="lg">Ajouter une peinture</Button>
+        <Button size="lg" nativeButton={false} render={<Link href="/stock" />}>
+          Ajouter une peinture
+        </Button>
         <Button size="lg" variant="outline">
           Liste de courses
         </Button>
