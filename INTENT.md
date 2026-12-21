@@ -1,3 +1,5 @@
+Lis CLAUDE.md avant tout travail.
+
 # Intention
 
 ## Produit
