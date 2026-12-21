@@ -15,26 +15,27 @@ function toPaint(row: Row): Paint {
 
 export function paintRepository(db: Db) {
   return {
-    async insertPaint(paint: Omit<Paint, "id">): Promise<Paint> {
+    async insertPaint(userId: number, paint: Omit<Paint, "id">): Promise<Paint> {
       const result = await db.execute({
-        sql: "INSERT INTO paints (color, quantity) VALUES (?, ?) RETURNING id, color, quantity",
-        args: [paint.color, paint.quantity],
+        sql: "INSERT INTO paints (user_id, color, quantity) VALUES (?, ?, ?) RETURNING id, color, quantity",
+        args: [userId, paint.color, paint.quantity],
       });
       return toPaint(result.rows[0]);
     },
 
-    async findPaintByColor(color: string): Promise<Paint | null> {
+    async findPaintByColor(userId: number, color: string): Promise<Paint | null> {
       const result = await db.execute({
-        sql: "SELECT id, color, quantity FROM paints WHERE color = ?",
-        args: [color],
+        sql: "SELECT id, color, quantity FROM paints WHERE user_id = ? AND color = ?",
+        args: [userId, color],
       });
       return result.rows[0] ? toPaint(result.rows[0]) : null;
     },
 
-    async listPaints(): Promise<Paint[]> {
-      const result = await db.execute(
-        "SELECT id, color, quantity FROM paints ORDER BY id",
-      );
+    async listPaints(userId: number): Promise<Paint[]> {
+      const result = await db.execute({
+        sql: "SELECT id, color, quantity FROM paints WHERE user_id = ? ORDER BY id",
+        args: [userId],
+      });
       return result.rows.map(toPaint);
     },
   };
@@ -42,8 +43,8 @@ export function paintRepository(db: Db) {
 
 const app = async () => paintRepository(await getDb());
 
-export const insertPaint = async (paint: Omit<Paint, "id">) =>
-  (await app()).insertPaint(paint);
-export const findPaintByColor = async (color: string) =>
-  (await app()).findPaintByColor(color);
-export const listPaints = async () => (await app()).listPaints();
+export const insertPaint = async (userId: number, paint: Omit<Paint, "id">) =>
+  (await app()).insertPaint(userId, paint);
+export const findPaintByColor = async (userId: number, color: string) =>
+  (await app()).findPaintByColor(userId, color);
+export const listPaints = async (userId: number) => (await app()).listPaints(userId);

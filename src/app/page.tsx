@@ -19,6 +19,14 @@ export default function Home() {
           Liste de courses
         </Button>
       </div>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="link" nativeButton={false} render={<Link href="/connexion" />}>
+          Se connecter
+        </Button>
+        <Button variant="link" nativeButton={false} render={<Link href="/inscription" />}>
+          Créer un compte
+        </Button>
+      </div>
     </main>
   );
 }

@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import type { PaintFormState } from "@/components/paint-form";
 import { addPaint, type AddPaintError } from "@/services/paint.service";
+import { requireUser } from "../_lib/session";
 
 const messages: Record<AddPaintError, string> = {
   couleur_invalide: "Choisis une couleur.",
@@ -14,7 +15,8 @@ export async function addPaintAction(
   _state: PaintFormState,
   formData: FormData,
 ): Promise<PaintFormState> {
-  const result = await addPaint({
+  const user = await requireUser();
+  const result = await addPaint(user.id, {
     color: formData.get("color"),
     quantity: formData.get("quantity"),
   });

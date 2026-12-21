@@ -1,61 +1,79 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { openDb, type Db } from "./db";
+import { createTestDb, type TestDb } from "./test-db";
 import { paintRepository } from "./paint.repository";
+import { userRepository } from "./user.repository";
 
-let dir: string;
-let url: string;
-let db: Db;
+let t: TestDb;
+let alice: number;
+let bob: number;
 
 beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), "pipeline-"));
-  url = `file:${join(dir, "test.db")}`;
-  db = await openDb(url);
+  t = await createTestDb();
+  const users = userRepository(t.db);
+  alice = (await users.insertUser({ email: "alice@exemple.fr", passwordHash: "h" })).id;
+  bob = (await users.insertUser({ email: "bob@exemple.fr", passwordHash: "h" })).id;
 });
 
-afterEach(() => {
-  db.close();
-  rmSync(dir, { recursive: true, force: true });
-});
+afterEach(() => t.dispose());
 
 describe("paint.repository", () => {
   it("enregistre une peinture et la liste", async () => {
-    const repo = paintRepository(db);
+    const repo = paintRepository(t.db);
 
-    const paint = await repo.insertPaint({ color: "#4A6B3A", quantity: 2 });
+    const paint = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
 
     expect(paint).toEqual({ id: expect.any(Number), color: "#4A6B3A", quantity: 2 });
-    expect(await repo.listPaints()).toEqual([paint]);
+    expect(await repo.listPaints(alice)).toEqual([paint]);
   });
 
-  it("retrouve une peinture par sa couleur", async () => {
-    const repo = paintRepository(db);
-    const paint = await repo.insertPaint({ color: "#4A6B3A", quantity: 2 });
+  it("renvoie un stock vide pour un nouvel utilisateur", async () => {
+    expect(await paintRepository(t.db).listPaints(alice)).toEqual([]);
+  });
 
-    expect(await repo.findPaintByColor("#4A6B3A")).toEqual(paint);
-    expect(await repo.findPaintByColor("#000000")).toBeNull();
+  it("retrouve une peinture par sa couleur, dans le stock de l'utilisateur", async () => {
+    const repo = paintRepository(t.db);
+    const paint = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
+
+    expect(await repo.findPaintByColor(alice, "#4A6B3A")).toEqual(paint);
+    expect(await repo.findPaintByColor(alice, "#000000")).toBeNull();
+    expect(await repo.findPaintByColor(bob, "#4A6B3A")).toBeNull();
+  });
+
+  it("ne liste que les peintures de l'utilisateur", async () => {
+    const repo = paintRepository(t.db);
+    const deAlice = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
+    const deBob = await repo.insertPaint(bob, { color: "#112233", quantity: 1 });
+
+    expect(await repo.listPaints(alice)).toEqual([deAlice]);
+    expect(await repo.listPaints(bob)).toEqual([deBob]);
+  });
+
+  it("permet la même couleur dans deux stocks différents", async () => {
+    const repo = paintRepository(t.db);
+    await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
+
+    await expect(
+      repo.insertPaint(bob, { color: "#4A6B3A", quantity: 1 }),
+    ).resolves.toMatchObject({ color: "#4A6B3A" });
+  });
+
+  it("refuse deux peintures de même couleur dans un même stock", async () => {
+    const repo = paintRepository(t.db);
+    await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
+
+    await expect(
+      repo.insertPaint(alice, { color: "#4A6B3A", quantity: 1 }),
+    ).rejects.toThrow();
+    expect(await repo.listPaints(alice)).toHaveLength(1);
   });
 
   it("conserve les peintures après fermeture et réouverture de la base (redémarrage)", async () => {
-    await paintRepository(db).insertPaint({ color: "#4A6B3A", quantity: 2 });
-    db.close();
+    await paintRepository(t.db).insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
 
-    db = await openDb(url);
+    const db = await t.reopen();
 
-    expect(await paintRepository(db).listPaints()).toEqual([
+    expect(await paintRepository(db).listPaints(alice)).toEqual([
       { id: expect.any(Number), color: "#4A6B3A", quantity: 2 },
     ]);
-  });
-
-  it("refuse deux peintures de même couleur", async () => {
-    const repo = paintRepository(db);
-    await repo.insertPaint({ color: "#4A6B3A", quantity: 2 });
-
-    await expect(
-      repo.insertPaint({ color: "#4A6B3A", quantity: 1 }),
-    ).rejects.toThrow();
-    expect(await repo.listPaints()).toHaveLength(1);
   });
 });

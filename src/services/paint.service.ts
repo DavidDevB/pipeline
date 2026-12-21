@@ -36,7 +36,7 @@ function parseQuantity(value: unknown): number | null {
   return value;
 }
 
-export async function addPaint(input: {
+export async function addPaint(userId: number, input: {
   color: unknown;
   quantity: unknown;
 }): Promise<AddPaintResult> {
@@ -46,14 +46,14 @@ export async function addPaint(input: {
   const quantity = parseQuantity(input.quantity);
   if (quantity === null) return { ok: false, error: "quantite_invalide" };
 
-  if (await findPaintByColor(color)) {
+  if (await findPaintByColor(userId, color)) {
     return { ok: false, error: "deja_en_stock" };
   }
 
-  const paint = await insertPaint({ color, quantity });
+  const paint = await insertPaint(userId, { color, quantity });
   return { ok: true, paint };
 }
 
-export function listStock(): Promise<Paint[]> {
-  return listPaints();
+export function listStock(userId: number): Promise<Paint[]> {
+  return listPaints(userId);
 }
