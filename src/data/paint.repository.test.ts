@@ -10,8 +10,8 @@ let bob: number;
 beforeEach(async () => {
   t = await createTestDb();
   const users = userRepository(t.db);
-  alice = (await users.insertUser({ email: "alice@exemple.fr", passwordHash: "h" })).id;
-  bob = (await users.insertUser({ email: "bob@exemple.fr", passwordHash: "h" })).id;
+  alice = (await users.insertUser({ email: "alice@exemple.fr", passwordHash: "h" }))!.id;
+  bob = (await users.insertUser({ email: "bob@exemple.fr", passwordHash: "h" }))!.id;
 });
 
 afterEach(() => t.dispose());

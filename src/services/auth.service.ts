@@ -78,7 +78,9 @@ export async function signUp(input: {
     return { ok: false, error: "email_deja_utilise" };
   }
 
+  // Le compte peut avoir été créé entre la vérification et l'insertion (inscriptions simultanées).
   const user = await insertUser({ email, passwordHash: await hashPassword(password) });
+  if (!user) return { ok: false, error: "email_deja_utilise" };
   return openSession(user);
 }
 

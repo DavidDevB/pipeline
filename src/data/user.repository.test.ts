@@ -27,12 +27,28 @@ describe("user.repository", () => {
     expect(await userRepository(t.db).findUserByEmail("inconnu@exemple.fr")).toBeNull();
   });
 
-  it("refuse deux comptes avec le même e-mail", async () => {
+  it("renvoie null pour un e-mail déjà pris, sans créer de second compte", async () => {
     const repo = userRepository(t.db);
-    await repo.insertUser({ email: "alice@exemple.fr", passwordHash: "h" });
+    const alice = await repo.insertUser({ email: "alice@exemple.fr", passwordHash: "h" });
 
     await expect(
       repo.insertUser({ email: "alice@exemple.fr", passwordHash: "h2" }),
-    ).rejects.toThrow();
+    ).resolves.toBeNull();
+    expect(await repo.findUserByEmail("alice@exemple.fr")).toEqual({
+      ...alice,
+      passwordHash: "h",
+    });
+  });
+
+  it("n'accepte qu'une inscription quand deux arrivent en même temps avec le même e-mail", async () => {
+    const repo = userRepository(t.db);
+
+    const results = await Promise.all([
+      repo.insertUser({ email: "alice@exemple.fr", passwordHash: "h1" }),
+      repo.insertUser({ email: "alice@exemple.fr", passwordHash: "h2" }),
+    ]);
+
+    expect(results.filter((user) => user !== null)).toHaveLength(1);
+    expect(results.filter((user) => user === null)).toHaveLength(1);
   });
 });

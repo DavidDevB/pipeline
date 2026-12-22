@@ -90,6 +90,17 @@ describe("signUp", () => {
   });
 });
 
+describe("signUp concurrent (#8)", () => {
+  it("renvoie email_deja_utilise si le compte a été créé entre la vérification et l'insertion", async () => {
+    vi.mocked(insertUser).mockResolvedValue(null);
+
+    const result = await signUp({ email: alice.email, password: "motdepasse" });
+
+    expect(result).toEqual({ ok: false, error: "email_deja_utilise" });
+    expect(insertSession).not.toHaveBeenCalled();
+  });
+});
+
 describe("signIn", () => {
   it("ouvre une session avec le bon mot de passe", async () => {
     await compteExistant();

@@ -6,13 +6,16 @@ export type UserWithPassword = User & { passwordHash: string };
 
 export function userRepository(db: Db) {
   return {
-    async insertUser(user: { email: string; passwordHash: string }): Promise<User> {
+    // Crée le compte, ou renvoie null si l'e-mail est déjà pris (même en cas d'inscriptions simultanées).
+    async insertUser(user: { email: string; passwordHash: string }): Promise<User | null> {
       const result = await db.execute({
-        sql: "INSERT INTO users (email, password_hash) VALUES (?, ?) RETURNING id, email",
+        sql: `INSERT INTO users (email, password_hash) VALUES (?, ?)
+              ON CONFLICT (email) DO NOTHING
+              RETURNING id, email`,
         args: [user.email, user.passwordHash],
       });
       const row = result.rows[0];
-      return { id: Number(row.id), email: String(row.email) };
+      return row ? { id: Number(row.id), email: String(row.email) } : null;
     },
 
     async findUserByEmail(email: string): Promise<UserWithPassword | null> {
