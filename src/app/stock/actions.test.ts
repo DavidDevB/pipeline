@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { refresh } from "next/cache";
 import { getSessionUser } from "@/services/auth.service";
-import { addPaint } from "@/services/paint.service";
+import { addPaint, decreaseQuantity, increaseQuantity } from "@/services/paint.service";
 import { cookieJar, RedirectError, resetNextMocks } from "../_lib/next-mocks";
 import { SESSION_COOKIE } from "../_lib/session";
-import { addPaintAction } from "./actions";
+import { addPaintAction, decreaseQuantityAction, increaseQuantityAction } from "./actions";
 
 vi.mock("next/headers", async () => {
   const { cookieStore } = await import("../_lib/next-mocks");
@@ -19,7 +20,11 @@ vi.mock("next/navigation", async () => {
 });
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/services/auth.service", () => ({ getSessionUser: vi.fn() }));
-vi.mock("@/services/paint.service", () => ({ addPaint: vi.fn() }));
+vi.mock("@/services/paint.service", () => ({
+  addPaint: vi.fn(),
+  decreaseQuantity: vi.fn(),
+  increaseQuantity: vi.fn(),
+}));
 
 const alice = { id: 1, email: "alice@exemple.fr" };
 
@@ -55,5 +60,25 @@ describe("addPaintAction", () => {
 
     expect(state).toEqual({ error: null });
     expect(addPaint).toHaveBeenCalledWith(alice.id, { color: "#4a6b3a", quantity: "2" });
+  });
+});
+
+describe.each([
+  ["decreaseQuantityAction", decreaseQuantityAction, decreaseQuantity],
+  ["increaseQuantityAction", increaseQuantityAction, increaseQuantity],
+])("%s", (_name, action, service) => {
+  it("redirige un visiteur non connecté sans rien modifier", async () => {
+    await expect(action(1)).rejects.toEqual(new RedirectError("/connexion"));
+    expect(service).not.toHaveBeenCalled();
+  });
+
+  it("modifie la peinture de l'utilisateur connecté et rafraîchit l'écran", async () => {
+    cookieJar.set(SESSION_COOKIE, "jeton");
+    vi.mocked(getSessionUser).mockResolvedValue(alice);
+
+    await action(42);
+
+    expect(service).toHaveBeenCalledExactlyOnceWith(alice.id, 42);
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });

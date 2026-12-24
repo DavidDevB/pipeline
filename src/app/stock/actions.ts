@@ -2,7 +2,12 @@
 
 import { refresh } from "next/cache";
 import type { PaintFormState } from "@/components/paint-form";
-import { addPaint, type AddPaintError } from "@/services/paint.service";
+import {
+  addPaint,
+  decreaseQuantity,
+  increaseQuantity,
+  type AddPaintError,
+} from "@/services/paint.service";
 import { requireUser } from "../_lib/session";
 
 const messages: Record<AddPaintError, string> = {
@@ -24,4 +29,16 @@ export async function addPaintAction(
 
   refresh();
   return { error: null };
+}
+
+export async function decreaseQuantityAction(paintId: number): Promise<void> {
+  const user = await requireUser();
+  await decreaseQuantity(user.id, paintId);
+  refresh();
+}
+
+export async function increaseQuantityAction(paintId: number): Promise<void> {
+  const user = await requireUser();
+  await increaseQuantity(user.id, paintId);
+  refresh();
 }

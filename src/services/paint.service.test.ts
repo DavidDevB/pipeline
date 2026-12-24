@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  changeQuantity,
   findPaintByColor,
   insertPaint,
   listPaints,
 } from "@/data/paint.repository";
-import { addPaint, listStock } from "./paint.service";
+import { addPaint, decreaseQuantity, increaseQuantity, listStock } from "./paint.service";
 
 vi.mock("@/data/paint.repository", () => ({
+  changeQuantity: vi.fn(),
   findPaintByColor: vi.fn(),
   insertPaint: vi.fn(),
   listPaints: vi.fn(),
@@ -16,6 +18,7 @@ const alice = 7;
 const vert = { id: 1, color: "#4A6B3A", quantity: 2 };
 
 beforeEach(() => {
+  vi.mocked(changeQuantity).mockReset().mockResolvedValue(vert);
   vi.mocked(findPaintByColor).mockReset().mockResolvedValue(null);
   vi.mocked(insertPaint).mockReset().mockResolvedValue(vert);
   vi.mocked(listPaints).mockReset().mockResolvedValue([vert]);
@@ -74,7 +77,48 @@ describe("addPaint", () => {
 
 describe("listStock", () => {
   it("renvoie les peintures de l'utilisateur", async () => {
-    await expect(listStock(alice)).resolves.toEqual([vert]);
+    await expect(listStock(alice)).resolves.toEqual([{ ...vert, soldOut: false }]);
     expect(listPaints).toHaveBeenCalledWith(alice);
+  });
+
+  it.each([
+    [0, true],
+    [1, false],
+    [2, false],
+  ])("quantité %i : épuisée = %s", async (quantity, soldOut) => {
+    vi.mocked(listPaints).mockResolvedValue([{ ...vert, quantity }]);
+
+    await expect(listStock(alice)).resolves.toEqual([{ ...vert, quantity, soldOut }]);
+  });
+});
+
+describe("decreaseQuantity", () => {
+  it("retire 1 à la peinture de l'utilisateur", async () => {
+    await decreaseQuantity(alice, vert.id);
+
+    expect(changeQuantity).toHaveBeenCalledExactlyOnceWith(alice, vert.id, -1);
+  });
+
+  it("ne lève pas d'erreur quand la quantité est déjà à 0", async () => {
+    vi.mocked(changeQuantity).mockResolvedValue(null);
+
+    await expect(decreaseQuantity(alice, vert.id)).resolves.toBeUndefined();
+  });
+});
+
+describe("increaseQuantity", () => {
+  it("ajoute 1 à la peinture de l'utilisateur", async () => {
+    await increaseQuantity(alice, vert.id);
+
+    expect(changeQuantity).toHaveBeenCalledExactlyOnceWith(alice, vert.id, 1);
+  });
+});
+
+describe("identifiant de peinture invalide", () => {
+  it.each([0, -1, 1.5, "1", null, undefined, {}])("ignore %s", async (paintId) => {
+    await decreaseQuantity(alice, paintId);
+    await increaseQuantity(alice, paintId);
+
+    expect(changeQuantity).not.toHaveBeenCalled();
   });
 });
