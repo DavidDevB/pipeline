@@ -11,7 +11,7 @@ const yesterday = new Date("2026-12-20T10:00:00Z");
 
 beforeEach(async () => {
   t = await createTestDb();
-  alice = await userRepository(t.db).insertUser({ email: "alice@exemple.fr", passwordHash: "h" });
+  alice = (await userRepository(t.db).insertUser({ email: "alice@exemple.fr", passwordHash: "h" }))!;
 });
 
 afterEach(() => t.dispose());
