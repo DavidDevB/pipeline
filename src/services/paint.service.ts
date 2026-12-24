@@ -1,6 +1,7 @@
 // Règles métier du stock de peintures.
 import {
   changeQuantity,
+  deletePaint,
   findPaintByColor,
   insertPaint,
   listPaints,
@@ -64,8 +65,12 @@ export async function listStock(userId: number): Promise<StockPaint[]> {
 }
 
 // L'identifiant vient du navigateur : s'il est invalide, rien ne change.
+function isPaintId(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
 async function adjustQuantity(userId: number, paintId: unknown, delta: number): Promise<void> {
-  if (typeof paintId !== "number" || !Number.isSafeInteger(paintId) || paintId <= 0) return;
+  if (!isPaintId(paintId)) return;
   await changeQuantity(userId, paintId, delta);
 }
 
@@ -76,4 +81,10 @@ export function increaseQuantity(userId: number, paintId: unknown): Promise<void
 // À 0, la quantité ne bouge plus : elle n'est jamais négative.
 export function decreaseQuantity(userId: number, paintId: unknown): Promise<void> {
   return adjustQuantity(userId, paintId, -1);
+}
+
+// Retrait définitif. Une peinture déjà retirée n'est pas une erreur.
+export async function removePaint(userId: number, paintId: unknown): Promise<void> {
+  if (!isPaintId(paintId)) return;
+  await deletePaint(userId, paintId);
 }

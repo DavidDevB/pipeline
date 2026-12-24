@@ -1,18 +1,21 @@
 import { Minus, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RemovePaintButton } from "@/components/remove-paint-button";
 import type { StockPaint } from "@/services/paint.service";
 
-type QuantityAction = (paintId: number) => Promise<void>;
+type PaintAction = (paintId: number) => Promise<void>;
 
 export function PaintList({
   paints,
   decreaseAction,
   increaseAction,
+  removeAction,
 }: {
   paints: StockPaint[];
-  decreaseAction: QuantityAction;
-  increaseAction: QuantityAction;
+  decreaseAction: PaintAction;
+  increaseAction: PaintAction;
+  removeAction: PaintAction;
 }) {
   if (paints.length === 0) {
     return (
@@ -61,6 +64,10 @@ export function PaintList({
                 <Plus />
               </Button>
             </form>
+            <RemovePaintButton
+              color={paint.color}
+              action={removeAction.bind(null, paint.id)}
+            />
           </div>
         </li>
       ))}

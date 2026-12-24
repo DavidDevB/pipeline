@@ -128,4 +128,46 @@ describe("paint.repository", () => {
     expect(await repo.changeQuantity(bob, id, -1)).toBeNull();
     expect(await repo.listPaints(alice)).toMatchObject([{ quantity: 2 }]);
   });
+
+  it("supprime une peinture, toujours absente après redémarrage", async () => {
+    const repo = paintRepository(t.db);
+    const { id } = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
+    const reste = await repo.insertPaint(alice, { color: "#112233", quantity: 1 });
+
+    await repo.deletePaint(alice, id);
+
+    expect(await repo.listPaints(alice)).toEqual([reste]);
+    const db = await t.reopen();
+    expect(await paintRepository(db).listPaints(alice)).toEqual([reste]);
+  });
+
+  it("ne touche pas à la même couleur dans le stock d'un autre utilisateur", async () => {
+    const repo = paintRepository(t.db);
+    const deAlice = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
+    const deBob = await repo.insertPaint(bob, { color: "#4A6B3A", quantity: 1 });
+
+    await repo.deletePaint(alice, deAlice.id);
+
+    expect(await repo.listPaints(alice)).toEqual([]);
+    expect(await repo.listPaints(bob)).toEqual([deBob]);
+  });
+
+  it("ne supprime pas la peinture d'un autre utilisateur", async () => {
+    const repo = paintRepository(t.db);
+    const deAlice = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
+
+    await repo.deletePaint(bob, deAlice.id);
+
+    expect(await repo.listPaints(alice)).toEqual([deAlice]);
+  });
+
+  it("permet d'ajouter à nouveau une couleur supprimée", async () => {
+    const repo = paintRepository(t.db);
+    const { id } = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
+    await repo.deletePaint(alice, id);
+
+    const paint = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 1 });
+
+    expect(await repo.listPaints(alice)).toEqual([paint]);
+  });
 });

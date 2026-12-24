@@ -1,10 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { refresh } from "next/cache";
 import { getSessionUser } from "@/services/auth.service";
-import { addPaint, decreaseQuantity, increaseQuantity } from "@/services/paint.service";
+import {
+  addPaint,
+  decreaseQuantity,
+  increaseQuantity,
+  removePaint,
+} from "@/services/paint.service";
 import { cookieJar, RedirectError, resetNextMocks } from "../_lib/next-mocks";
 import { SESSION_COOKIE } from "../_lib/session";
-import { addPaintAction, decreaseQuantityAction, increaseQuantityAction } from "./actions";
+import {
+  addPaintAction,
+  decreaseQuantityAction,
+  increaseQuantityAction,
+  removePaintAction,
+} from "./actions";
 
 vi.mock("next/headers", async () => {
   const { cookieStore } = await import("../_lib/next-mocks");
@@ -24,6 +34,7 @@ vi.mock("@/services/paint.service", () => ({
   addPaint: vi.fn(),
   decreaseQuantity: vi.fn(),
   increaseQuantity: vi.fn(),
+  removePaint: vi.fn(),
 }));
 
 const alice = { id: 1, email: "alice@exemple.fr" };
@@ -66,6 +77,7 @@ describe("addPaintAction", () => {
 describe.each([
   ["decreaseQuantityAction", decreaseQuantityAction, decreaseQuantity],
   ["increaseQuantityAction", increaseQuantityAction, increaseQuantity],
+  ["removePaintAction", removePaintAction, removePaint],
 ])("%s", (_name, action, service) => {
   it("redirige un visiteur non connecté sans rien modifier", async () => {
     await expect(action(1)).rejects.toEqual(new RedirectError("/connexion"));

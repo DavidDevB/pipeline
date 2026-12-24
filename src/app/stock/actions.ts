@@ -6,6 +6,7 @@ import {
   addPaint,
   decreaseQuantity,
   increaseQuantity,
+  removePaint,
   type AddPaintError,
 } from "@/services/paint.service";
 import { requireUser } from "../_lib/session";
@@ -40,5 +41,11 @@ export async function decreaseQuantityAction(paintId: number): Promise<void> {
 export async function increaseQuantityAction(paintId: number): Promise<void> {
   const user = await requireUser();
   await increaseQuantity(user.id, paintId);
+  refresh();
+}
+
+export async function removePaintAction(paintId: number): Promise<void> {
+  const user = await requireUser();
+  await removePaint(user.id, paintId);
   refresh();
 }

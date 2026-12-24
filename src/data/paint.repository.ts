@@ -50,6 +50,14 @@ export function paintRepository(db: Db) {
       });
       return result.rows[0] ? toPaint(result.rows[0]) : null;
     },
+
+    // Sans effet si la peinture n'est pas dans le stock de l'utilisateur.
+    async deletePaint(userId: number, paintId: number): Promise<void> {
+      await db.execute({
+        sql: "DELETE FROM paints WHERE id = ? AND user_id = ?",
+        args: [paintId, userId],
+      });
+    },
   };
 }
 
@@ -62,3 +70,5 @@ export const findPaintByColor = async (userId: number, color: string) =>
 export const listPaints = async (userId: number) => (await app()).listPaints(userId);
 export const changeQuantity = async (userId: number, paintId: number, delta: number) =>
   (await app()).changeQuantity(userId, paintId, delta);
+export const deletePaint = async (userId: number, paintId: number) =>
+  (await app()).deletePaint(userId, paintId);
