@@ -1,14 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   changeQuantity,
+  deletePaint,
   findPaintByColor,
   insertPaint,
   listPaints,
 } from "@/data/paint.repository";
-import { addPaint, decreaseQuantity, increaseQuantity, listStock } from "./paint.service";
+import {
+  addPaint,
+  decreaseQuantity,
+  increaseQuantity,
+  listStock,
+  removePaint,
+} from "./paint.service";
 
 vi.mock("@/data/paint.repository", () => ({
   changeQuantity: vi.fn(),
+  deletePaint: vi.fn(),
   findPaintByColor: vi.fn(),
   insertPaint: vi.fn(),
   listPaints: vi.fn(),
@@ -19,6 +27,7 @@ const vert = { id: 1, color: "#4A6B3A", quantity: 2 };
 
 beforeEach(() => {
   vi.mocked(changeQuantity).mockReset().mockResolvedValue(vert);
+  vi.mocked(deletePaint).mockReset().mockResolvedValue(undefined);
   vi.mocked(findPaintByColor).mockReset().mockResolvedValue(null);
   vi.mocked(insertPaint).mockReset().mockResolvedValue(vert);
   vi.mocked(listPaints).mockReset().mockResolvedValue([vert]);
@@ -114,11 +123,21 @@ describe("increaseQuantity", () => {
   });
 });
 
+describe("removePaint", () => {
+  it("supprime la peinture de l'utilisateur", async () => {
+    await removePaint(alice, vert.id);
+
+    expect(deletePaint).toHaveBeenCalledExactlyOnceWith(alice, vert.id);
+  });
+});
+
 describe("identifiant de peinture invalide", () => {
   it.each([0, -1, 1.5, "1", null, undefined, {}])("ignore %s", async (paintId) => {
     await decreaseQuantity(alice, paintId);
     await increaseQuantity(alice, paintId);
+    await removePaint(alice, paintId);
 
     expect(changeQuantity).not.toHaveBeenCalled();
+    expect(deletePaint).not.toHaveBeenCalled();
   });
 });

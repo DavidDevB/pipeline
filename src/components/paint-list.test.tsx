@@ -6,9 +6,17 @@ import { PaintList } from "./paint-list";
 
 const decrease = vi.fn(async () => {});
 const increase = vi.fn(async () => {});
+const remove = vi.fn(async () => {});
 
 function renderList(paints: StockPaint[]) {
-  render(<PaintList paints={paints} decreaseAction={decrease} increaseAction={increase} />);
+  render(
+    <PaintList
+      paints={paints}
+      decreaseAction={decrease}
+      increaseAction={increase}
+      removeAction={remove}
+    />,
+  );
 }
 
 const vert = { id: 1, color: "#4A6B3A", quantity: 2, soldOut: false };
@@ -78,5 +86,42 @@ describe("PaintList", () => {
     await waitFor(() => expect(increase).toHaveBeenCalledOnce());
     expect(increase).toHaveBeenCalledWith(epuisee.id, expect.anything());
     expect(decrease).not.toHaveBeenCalled();
+  });
+});
+
+describe("retirer une peinture", () => {
+  async function askToRemove(color: string) {
+    fireEvent.click(screen.getByRole("button", { name: `Retirer ${color} du stock` }));
+    return screen.findByRole("alertdialog", { name: `Retirer ${color} de ton stock ?` });
+  }
+
+  it("demande une confirmation sans rien retirer", async () => {
+    renderList([vert, bleu]);
+
+    const dialog = await askToRemove("#112233");
+
+    expect(within(dialog).getByText("Cette action est définitive.")).toBeDefined();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("retire la bonne peinture après confirmation", async () => {
+    renderList([vert, bleu]);
+
+    const dialog = await askToRemove("#112233");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Retirer" }));
+
+    await waitFor(() => expect(remove).toHaveBeenCalledOnce());
+    expect(remove).toHaveBeenCalledWith(bleu.id, expect.anything());
+  });
+
+  it("garde la peinture quand on annule", async () => {
+    renderList([vert]);
+
+    const dialog = await askToRemove("#4A6B3A");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(remove).not.toHaveBeenCalled();
+    expect(screen.getByRole("img", { name: "Couleur #4A6B3A" })).toBeDefined();
   });
 });
