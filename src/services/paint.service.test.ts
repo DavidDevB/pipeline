@@ -10,8 +10,10 @@ import {
   addPaint,
   decreaseQuantity,
   increaseQuantity,
+  listShoppingList,
   listStock,
   removePaint,
+  restockPaint,
 } from "./paint.service";
 
 vi.mock("@/data/paint.repository", () => ({
@@ -139,5 +141,59 @@ describe("identifiant de peinture invalide", () => {
 
     expect(changeQuantity).not.toHaveBeenCalled();
     expect(deletePaint).not.toHaveBeenCalled();
+  });
+});
+
+describe("listShoppingList", () => {
+  it("ne renvoie que les peintures épuisées de l'utilisateur", async () => {
+    const epuisee = { id: 2, color: "#112233", quantity: 0 };
+    vi.mocked(listPaints).mockResolvedValue([
+      vert,
+      epuisee,
+      { id: 3, color: "#445566", quantity: 1 },
+    ]);
+
+    await expect(listShoppingList(alice)).resolves.toEqual([{ ...epuisee, soldOut: true }]);
+    expect(listPaints).toHaveBeenCalledWith(alice);
+  });
+
+  it("est vide quand aucune peinture n'est épuisée", async () => {
+    await expect(listShoppingList(alice)).resolves.toEqual([]);
+  });
+});
+
+describe("restockPaint", () => {
+  it("ajoute la quantité achetée au stock de l'utilisateur", async () => {
+    await expect(restockPaint(alice, vert.id, "2")).resolves.toEqual({ ok: true });
+
+    expect(changeQuantity).toHaveBeenCalledExactlyOnceWith(alice, vert.id, 2);
+  });
+
+  it.each(["0", "-1", "1.5", "", "abc", null])(
+    "refuse la quantité achetée « %s » sans rien enregistrer",
+    async (quantity) => {
+      await expect(restockPaint(alice, vert.id, quantity)).resolves.toEqual({
+        ok: false,
+        error: "quantite_invalide",
+      });
+      expect(changeQuantity).not.toHaveBeenCalled();
+    },
+  );
+
+  it("signale une peinture qui n'est plus dans le stock", async () => {
+    vi.mocked(changeQuantity).mockResolvedValue(null);
+
+    await expect(restockPaint(alice, vert.id, "2")).resolves.toEqual({
+      ok: false,
+      error: "introuvable",
+    });
+  });
+
+  it("signale un identifiant invalide sans rien enregistrer", async () => {
+    await expect(restockPaint(alice, "1", "2")).resolves.toEqual({
+      ok: false,
+      error: "introuvable",
+    });
+    expect(changeQuantity).not.toHaveBeenCalled();
   });
 });

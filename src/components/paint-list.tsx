@@ -1,6 +1,7 @@
 import { Minus, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PaintSwatch } from "@/components/paint-swatch";
 import { RemovePaintButton } from "@/components/remove-paint-button";
 import type { StockPaint } from "@/services/paint.service";
 
@@ -30,16 +31,7 @@ export function PaintList({
           key={paint.id}
           className="flex items-center gap-3 rounded-lg border border-border px-3 py-2"
         >
-          {/* La couleur de la pastille est la donnée elle-même, pas un jeton du thème. */}
-          <span
-            role="img"
-            aria-label={`Couleur ${paint.color}`}
-            className="size-8 shrink-0 rounded-full ring-1 ring-border"
-            style={{ backgroundColor: paint.color }}
-          />
-          <span className="font-mono text-sm text-muted-foreground">
-            {paint.color}
-          </span>
+          <PaintSwatch color={paint.color} />
           {paint.soldOut && <Badge variant="destructive">Épuisée</Badge>}
           <div className="ml-auto flex items-center gap-2">
             <form action={decreaseAction.bind(null, paint.id)}>
