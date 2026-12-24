@@ -1,5 +1,6 @@
 // Règles métier du stock de peintures.
 import {
+  changeQuantity,
   findPaintByColor,
   insertPaint,
   listPaints,
@@ -7,6 +8,9 @@ import {
 } from "@/data/paint.repository";
 
 export type { Paint };
+
+// Une peinture du stock, avec son statut « épuisée » (quantité à 0).
+export type StockPaint = Paint & { soldOut: boolean };
 
 export type AddPaintError =
   | "couleur_invalide"
@@ -54,6 +58,22 @@ export async function addPaint(userId: number, input: {
   return { ok: true, paint };
 }
 
-export function listStock(userId: number): Promise<Paint[]> {
-  return listPaints(userId);
+export async function listStock(userId: number): Promise<StockPaint[]> {
+  const paints = await listPaints(userId);
+  return paints.map((paint) => ({ ...paint, soldOut: paint.quantity === 0 }));
+}
+
+// L'identifiant vient du navigateur : s'il est invalide, rien ne change.
+async function adjustQuantity(userId: number, paintId: unknown, delta: number): Promise<void> {
+  if (typeof paintId !== "number" || !Number.isSafeInteger(paintId) || paintId <= 0) return;
+  await changeQuantity(userId, paintId, delta);
+}
+
+export function increaseQuantity(userId: number, paintId: unknown): Promise<void> {
+  return adjustQuantity(userId, paintId, 1);
+}
+
+// À 0, la quantité ne bouge plus : elle n'est jamais négative.
+export function decreaseQuantity(userId: number, paintId: unknown): Promise<void> {
+  return adjustQuantity(userId, paintId, -1);
 }

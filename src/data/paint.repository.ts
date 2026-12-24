@@ -38,6 +38,18 @@ export function paintRepository(db: Db) {
       });
       return result.rows.map(toPaint);
     },
+
+    // Ajoute delta à la quantité en une seule requête (sans perte si deux arrivent en même temps).
+    // Renvoie null si rien n'a changé : peinture absente du stock, ou quantité qui deviendrait négative.
+    async changeQuantity(userId: number, paintId: number, delta: number): Promise<Paint | null> {
+      const result = await db.execute({
+        sql: `UPDATE paints SET quantity = quantity + ?
+              WHERE id = ? AND user_id = ? AND quantity + ? >= 0
+              RETURNING id, color, quantity`,
+        args: [delta, paintId, userId, delta],
+      });
+      return result.rows[0] ? toPaint(result.rows[0]) : null;
+    },
   };
 }
 
@@ -48,3 +60,5 @@ export const insertPaint = async (userId: number, paint: Omit<Paint, "id">) =>
 export const findPaintByColor = async (userId: number, color: string) =>
   (await app()).findPaintByColor(userId, color);
 export const listPaints = async (userId: number) => (await app()).listPaints(userId);
+export const changeQuantity = async (userId: number, paintId: number, delta: number) =>
+  (await app()).changeQuantity(userId, paintId, delta);

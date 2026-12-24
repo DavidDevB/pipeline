@@ -76,4 +76,56 @@ describe("paint.repository", () => {
       { id: expect.any(Number), color: "#4A6B3A", quantity: 2 },
     ]);
   });
+
+  it("passe la quantité de 2 à 1 et la conserve après redémarrage", async () => {
+    const repo = paintRepository(t.db);
+    const { id } = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
+
+    expect(await repo.changeQuantity(alice, id, -1)).toEqual({
+      id,
+      color: "#4A6B3A",
+      quantity: 1,
+    });
+
+    const db = await t.reopen();
+    expect(await paintRepository(db).listPaints(alice)).toEqual([
+      { id, color: "#4A6B3A", quantity: 1 },
+    ]);
+  });
+
+  it("passe la quantité de 1 à 0, puis de 0 à 1", async () => {
+    const repo = paintRepository(t.db);
+    const { id } = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 1 });
+
+    expect(await repo.changeQuantity(alice, id, -1)).toMatchObject({ quantity: 0 });
+    expect(await repo.changeQuantity(alice, id, 1)).toMatchObject({ quantity: 1 });
+  });
+
+  it("renvoie null et garde 0 quand on diminue une quantité à 0", async () => {
+    const repo = paintRepository(t.db);
+    const { id } = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 0 });
+
+    expect(await repo.changeQuantity(alice, id, -1)).toBeNull();
+    expect(await repo.listPaints(alice)).toMatchObject([{ quantity: 0 }]);
+  });
+
+  it("ne perd aucun changement quand deux arrivent en même temps", async () => {
+    const repo = paintRepository(t.db);
+    const { id } = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 3 });
+
+    await Promise.all([
+      repo.changeQuantity(alice, id, -1),
+      repo.changeQuantity(alice, id, -1),
+    ]);
+
+    expect(await repo.listPaints(alice)).toMatchObject([{ quantity: 1 }]);
+  });
+
+  it("ne modifie pas la peinture d'un autre utilisateur", async () => {
+    const repo = paintRepository(t.db);
+    const { id } = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 2 });
+
+    expect(await repo.changeQuantity(bob, id, -1)).toBeNull();
+    expect(await repo.listPaints(alice)).toMatchObject([{ quantity: 2 }]);
+  });
 });

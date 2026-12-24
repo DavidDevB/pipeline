@@ -1,6 +1,19 @@
-import type { Paint } from "@/services/paint.service";
+import { Minus, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { StockPaint } from "@/services/paint.service";
 
-export function PaintList({ paints }: { paints: Paint[] }) {
+type QuantityAction = (paintId: number) => Promise<void>;
+
+export function PaintList({
+  paints,
+  decreaseAction,
+  increaseAction,
+}: {
+  paints: StockPaint[];
+  decreaseAction: QuantityAction;
+  increaseAction: QuantityAction;
+}) {
   if (paints.length === 0) {
     return (
       <p className="text-muted-foreground">Aucune peinture en stock.</p>
@@ -24,7 +37,31 @@ export function PaintList({ paints }: { paints: Paint[] }) {
           <span className="font-mono text-sm text-muted-foreground">
             {paint.color}
           </span>
-          <span className="ml-auto text-lg font-semibold">{paint.quantity}</span>
+          {paint.soldOut && <Badge variant="destructive">Épuisée</Badge>}
+          <div className="ml-auto flex items-center gap-2">
+            <form action={decreaseAction.bind(null, paint.id)}>
+              <Button
+                type="submit"
+                variant="outline"
+                size="icon"
+                aria-label={`Diminuer la quantité de ${paint.color}`}
+                disabled={paint.soldOut}
+              >
+                <Minus />
+              </Button>
+            </form>
+            <span className="min-w-8 text-center text-lg font-semibold">{paint.quantity}</span>
+            <form action={increaseAction.bind(null, paint.id)}>
+              <Button
+                type="submit"
+                variant="outline"
+                size="icon"
+                aria-label={`Augmenter la quantité de ${paint.color}`}
+              >
+                <Plus />
+              </Button>
+            </form>
+          </div>
         </li>
       ))}
     </ul>

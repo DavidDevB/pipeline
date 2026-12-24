@@ -6,7 +6,7 @@ import { PaintList } from "@/components/paint-list";
 import { listStock } from "@/services/paint.service";
 import { logoutAction } from "../_lib/auth-actions";
 import { requireUser } from "../_lib/session";
-import { addPaintAction } from "./actions";
+import { addPaintAction, decreaseQuantityAction, increaseQuantityAction } from "./actions";
 
 // Tout le contenu du stock attend la session : un visiteur est redirigé avant d'en voir quoi que ce soit.
 async function Stock() {
@@ -30,7 +30,11 @@ async function Stock() {
           <PaintForm action={addPaintAction} />
         </CardContent>
       </Card>
-      <PaintList paints={paints} />
+      <PaintList
+        paints={paints}
+        decreaseAction={decreaseQuantityAction}
+        increaseAction={increaseQuantityAction}
+      />
     </>
   );
 }
