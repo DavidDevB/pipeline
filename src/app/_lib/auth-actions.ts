@@ -9,6 +9,7 @@ import {
   type AuthError,
   type AuthResult,
 } from "@/services/auth.service";
+import { readClientIp } from "./client-ip";
 import {
   clearSessionCookie,
   readSessionToken,
@@ -20,6 +21,7 @@ const messages: Record<AuthError, string> = {
   mot_de_passe_trop_court: "Le mot de passe doit faire au moins 8 caractères.",
   email_deja_utilise: "Un compte existe déjà avec cet e-mail.",
   identifiants_invalides: "E-mail ou mot de passe incorrect.",
+  trop_de_tentatives: "Trop de tentatives de connexion. Réessaie dans 15 minutes.",
 };
 
 async function finish(result: AuthResult): Promise<AuthFormState> {
@@ -43,7 +45,7 @@ export async function signInAction(
   _state: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
-  return finish(await signIn(credentials(formData)));
+  return finish(await signIn({ ...credentials(formData), ip: await readClientIp() }));
 }
 
 export async function logoutAction(): Promise<void> {

@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { signIn, signOut, signUp } from "@/services/auth.service";
-import { cookieJar, cookieStore, RedirectError, resetNextMocks } from "./next-mocks";
+import {
+  cookieJar,
+  cookieStore,
+  RedirectError,
+  requestHeaders,
+  resetNextMocks,
+} from "./next-mocks";
 import { logoutAction, signInAction, signUpAction } from "./auth-actions";
 import { SESSION_COOKIE } from "./session";
 
 vi.mock("next/headers", async () => {
-  const { cookieStore } = await import("./next-mocks");
-  return { cookies: async () => cookieStore };
+  const { cookieStore, requestHeaders } = await import("./next-mocks");
+  return { cookies: async () => cookieStore, headers: async () => requestHeaders };
 });
 vi.mock("next/navigation", async () => {
   const { RedirectError } = await import("./next-mocks");
@@ -80,6 +86,21 @@ describe("signInAction", () => {
       signInAction({ error: null }, form("alice@exemple.fr", "motdepasse")),
     ).rejects.toEqual(new RedirectError("/stock"));
     expect(cookieJar.get(SESSION_COOKIE)).toBe("jeton");
+  });
+
+  it("transmet l'adresse IP du visiteur et affiche le blocage (#12)", async () => {
+    requestHeaders.set("x-forwarded-for", "203.0.113.7");
+    vi.mocked(signIn).mockResolvedValue({ ok: false, error: "trop_de_tentatives" });
+
+    const state = await signInAction({ error: null }, form("alice@exemple.fr", "mauvais"));
+
+    expect(signIn).toHaveBeenCalledWith({
+      email: "alice@exemple.fr",
+      password: "mauvais",
+      ip: "203.0.113.7",
+    });
+    expect(state.error).toBe("Trop de tentatives de connexion. Réessaie dans 15 minutes.");
+    expect(cookieStore.set).not.toHaveBeenCalled();
   });
 });
 

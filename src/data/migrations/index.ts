@@ -39,4 +39,16 @@ export const migrations: Migration[] = [
       )`,
     ],
   },
+  {
+    // Compteurs de tentatives de connexion, par compte et par adresse IP.
+    id: "003_login_attempts",
+    sql: [
+      `CREATE TABLE login_attempts (
+        key TEXT PRIMARY KEY,
+        count INTEGER NOT NULL,
+        expires_at TEXT NOT NULL
+      )`,
+      "CREATE INDEX login_attempts_expires_at ON login_attempts (expires_at)",
+    ],
+  },
 ];

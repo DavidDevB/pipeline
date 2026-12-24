@@ -3,6 +3,8 @@ import { vi } from "vitest";
 
 export const cookieJar = new Map<string, string>();
 
+export const requestHeaders = new Headers();
+
 export const cookieStore = {
   get: vi.fn((name: string) =>
     cookieJar.has(name) ? { name, value: cookieJar.get(name)! } : undefined,
@@ -24,5 +26,6 @@ export class RedirectError extends Error {
 
 export function resetNextMocks() {
   cookieJar.clear();
+  for (const name of [...requestHeaders.keys()]) requestHeaders.delete(name);
   vi.clearAllMocks();
 }
