@@ -88,3 +88,26 @@ export async function removePaint(userId: number, paintId: unknown): Promise<voi
   if (!isPaintId(paintId)) return;
   await deletePaint(userId, paintId);
 }
+
+// Liste de courses : déduite du stock, jamais stockée à part.
+export async function listShoppingList(userId: number): Promise<StockPaint[]> {
+  return (await listStock(userId)).filter((paint) => paint.soldOut);
+}
+
+export type RestockError = "quantite_invalide" | "introuvable";
+export type RestockResult = { ok: true } | { ok: false; error: RestockError };
+
+// Rachat : la quantité achetée (au moins 1) s'ajoute au stock.
+export async function restockPaint(
+  userId: number,
+  paintId: unknown,
+  bought: unknown,
+): Promise<RestockResult> {
+  const quantity = parseQuantity(bought);
+  if (quantity === null || quantity < 1) return { ok: false, error: "quantite_invalide" };
+
+  if (!isPaintId(paintId) || !(await changeQuantity(userId, paintId, quantity))) {
+    return { ok: false, error: "introuvable" };
+  }
+  return { ok: true };
+}

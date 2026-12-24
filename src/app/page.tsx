@@ -15,7 +15,12 @@ export default function Home() {
         <Button size="lg" nativeButton={false} render={<Link href="/stock" />}>
           Ajouter une peinture
         </Button>
-        <Button size="lg" variant="outline">
+        <Button
+          size="lg"
+          variant="outline"
+          nativeButton={false}
+          render={<Link href="/courses" />}
+        >
           Liste de courses
         </Button>
       </div>

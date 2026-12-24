@@ -170,4 +170,25 @@ describe("paint.repository", () => {
 
     expect(await repo.listPaints(alice)).toEqual([paint]);
   });
+
+  it("relit à 0 une peinture passée de 1 à 0", async () => {
+    const repo = paintRepository(t.db);
+    const { id } = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 1 });
+
+    await repo.changeQuantity(alice, id, -1);
+
+    expect(await repo.listPaints(alice)).toEqual([{ id, color: "#4A6B3A", quantity: 0 }]);
+  });
+
+  it("ajoute 2 à une peinture épuisée et le conserve après redémarrage", async () => {
+    const repo = paintRepository(t.db);
+    const { id } = await repo.insertPaint(alice, { color: "#4A6B3A", quantity: 0 });
+
+    expect(await repo.changeQuantity(alice, id, 2)).toMatchObject({ quantity: 2 });
+
+    const db = await t.reopen();
+    expect(await paintRepository(db).listPaints(alice)).toEqual([
+      { id, color: "#4A6B3A", quantity: 2 },
+    ]);
+  });
 });
