@@ -1,6 +1,7 @@
 // Règles métier des comptes : inscription, connexion, sessions.
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { clearAttempts, recordAttempt } from "@/data/login-attempt.repository";
 import {
   deleteSession,
   findSessionUser,
@@ -14,7 +15,8 @@ export type AuthError =
   | "email_invalide"
   | "mot_de_passe_trop_court"
   | "email_deja_utilise"
-  | "identifiants_invalides";
+  | "identifiants_invalides"
+  | "trop_de_tentatives";
 
 export type AuthResult =
   | { ok: true; user: User; token: string; expiresAt: Date }
@@ -24,6 +26,11 @@ const MIN_PASSWORD_LENGTH = 8;
 const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const KEY_LENGTH = 64;
+
+// Connexion : nombre de tentatives permises par période, pour un même compte et pour une même IP.
+const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const MAX_ATTEMPTS_PER_ACCOUNT = 10;
+const MAX_ATTEMPTS_PER_IP = 30;
 
 const scryptAsync = promisify(scrypt) as (
   password: string,
@@ -84,9 +91,27 @@ export async function signUp(input: {
   return openSession(user);
 }
 
+// Clé hachée : ni l'e-mail ni l'IP ne sont enregistrés en clair.
+function attemptKey(kind: "compte" | "ip", value: string): string {
+  return createHash("sha256").update(`${kind}:${value}`).digest("hex");
+}
+
+// Compte la tentative avant de vérifier le mot de passe, pour que des essais simultanés soient tous comptés.
+// L'IP passe d'abord : une IP bloquée ne peut plus faire bloquer d'autres comptes.
+async function isAttemptAllowed(email: string, ip: string | null): Promise<boolean> {
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + ATTEMPT_WINDOW_MS);
+  if (ip && (await recordAttempt(attemptKey("ip", ip), now, expiresAt)) > MAX_ATTEMPTS_PER_IP) {
+    return false;
+  }
+  const attempts = await recordAttempt(attemptKey("compte", email), now, expiresAt);
+  return attempts <= MAX_ATTEMPTS_PER_ACCOUNT;
+}
+
 export async function signIn(input: {
   email: unknown;
   password: unknown;
+  ip: string | null;
 }): Promise<AuthResult> {
   const email = parseEmail(input.email);
   const password = input.password;
@@ -94,11 +119,16 @@ export async function signIn(input: {
     return { ok: false, error: "identifiants_invalides" };
   }
 
+  if (!(await isAttemptAllowed(email, input.ip))) {
+    return { ok: false, error: "trop_de_tentatives" };
+  }
+
   const account = await findUserByEmail(email);
   if (!account || !(await verifyPassword(password, account.passwordHash))) {
     return { ok: false, error: "identifiants_invalides" };
   }
 
+  await clearAttempts(attemptKey("compte", email));
   return openSession({ id: account.id, email: account.email });
 }
 
